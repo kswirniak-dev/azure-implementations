@@ -1,31 +1,37 @@
-# Lab 04 – Compute z wysoką dostępnością
+# 04 – Compute with High Availability
 
-## Cel
-Skalowalny, strefowo odporny frontend HTTP: VM Scale Set rozłożony na 3 availability zones za Standard Load Balancerem, z autoskalowaniem na metryce CPU i konfiguracją przez cloud-init.
+## Goal
 
-## Co wdraża
-- VNet + NSG (HTTP z internetu)
-- Standard LB (zone-redundant public IP, health probe HTTP, reguła 80→80)
-- VMSS 2× B1s, Ubuntu 24.04, zones 1-3, cloud-init instalujący nginx ze stroną pokazującą hostname
-- Autoscale: 2-4 instancje, scale-out przy CPU > 70% (5 min), scale-in przy < 25% (10 min)
+A scalable, zone-resilient HTTP frontend: a VM Scale Set distributed across 3 availability zones behind a Standard Load Balancer, with CPU-based autoscaling and configuration via cloud-init.
 
-## Wdrożenie
+## What It Deploys
+
+- VNet + NSG (HTTP access from the internet)
+- Standard LB (zone-redundant public IP, HTTP health probe, 80→80 rule)
+- VMSS with 2× B1s instances, Ubuntu 24.04, zones 1–3, cloud-init installing nginx with a webpage displaying the hostname
+- Autoscale: 2–4 instances, scale-out when CPU > 70% (5 min), scale-in when CPU < 25% (10 min)
+
+## Deployment
+
 ```bash
 ./deploy.sh
 ```
 
-## Weryfikacja
-1. Otwórz `http://<publicIp>` kilkukrotnie — hostname w odpowiedzi zmienia się między instancjami (round-robin LB)
-2. Test autoskalowania: `stress-ng --cpu 2` na instancji przez SSH → po ~5 min capacity rośnie do 3 (`az vmss list-instances`)
-3. `az vmss show -n vmss-lab04 -g rg-lab04-compute --query zones` → rozkład strefowy
+## Verification
 
-## Decyzje projektowe
-- Uniform orchestration — prostszy dla labu; Flexible to naturalne rozszerzenie (mieszanie SKU)
-- Standard LB zamiast Application Gateway — warstwa 4 wystarcza dla HTTP demo, App GW kosztuje ~10× więcej; WAF/L7 opisany jako wariant
-- Cloud-init w `customData` zamiast VM extension — konfiguracja wypieka się przy starcie instancji, działa też przy scale-out
-- Asymetryczne progi autoscale (70/25) i cooldowny — ochrona przed flappingiem
+1. Open `http://<publicIp>` several times — the hostname in the response changes between instances (LB round-robin).
+2. Autoscaling test: `stress-ng --cpu 2` on an instance via SSH → after ~5 min, capacity increases to 3 (`az vmss list-instances`).
+3. `az vmss show -n vmss-lab04 -g rg-lab04-compute --query zones` → availability zone distribution.
 
-## Sprzątanie
+## Design Decisions
+
+- **Uniform orchestration** — simpler for the lab; Flexible is a natural extension (mixing SKUs).
+- **Standard LB instead of Application Gateway** — Layer 4 is sufficient for the HTTP demo; App Gateway costs ~10× more. WAF/L7 is described as an alternative.
+- **Cloud-init in `customData` instead of a VM extension** — configuration is applied at instance startup and also works during scale-out.
+- **Asymmetric autoscaling thresholds (70/25) and cooldown periods** — protection against flapping.
+
+## Cleanup
+
 ```bash
 az group delete -n rg-lab04-compute --yes --no-wait
 ```
