@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 02 - Entra ID + RBAC + lab VM (CLI, identity objects live in Graph, not in ARM)
+# 02 - Entra ID + RBAC + VM (CLI, identity objects live in Graph, not in ARM)
 set -euo pipefail
 export MSYS_NO_PATHCONV=1
 
