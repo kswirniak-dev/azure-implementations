@@ -41,5 +41,5 @@ vnet-spoke1 10.1.0.0/16   vnet-spoke2 10.2.0.0/16
 ## Cleanup
 
 ```bash
-./clenup.sh
+./cleanup.sh
 ```
