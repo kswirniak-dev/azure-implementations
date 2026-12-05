@@ -19,14 +19,16 @@ resource vnet 'Microsoft.Network/virtualNetworks@2024-01-01' = {
   location: location
   tags: tags
   properties: {
-    addressSpace: { addressPrefixes: [ '10.4.0.0/16' ] }
-    subnets: [ {
-      name: 'snet-vmss'
-      properties: {
-        addressPrefix: '10.4.1.0/24'
-        networkSecurityGroup: { id: nsg.id }
+    addressSpace: { addressPrefixes: ['10.4.0.0/16'] }
+    subnets: [
+      {
+        name: 'snet-vmss'
+        properties: {
+          addressPrefix: '10.4.1.0/24'
+          networkSecurityGroup: { id: nsg.id }
+        }
       }
-    } ]
+    ]
   }
 }
 
@@ -34,19 +36,21 @@ resource nsg 'Microsoft.Network/networkSecurityGroups@2024-01-01' = {
   name: 'nsg-lab04'
   location: location
   properties: {
-    securityRules: [ {
-      name: 'Allow-HTTP'
-      properties: {
-        priority: 100
-        direction: 'Inbound'
-        access: 'Allow'
-        protocol: 'Tcp'
-        sourceAddressPrefix: 'Internet'
-        sourcePortRange: '*'
-        destinationAddressPrefix: '*'
-        destinationPortRange: '80'
+    securityRules: [
+      {
+        name: 'Allow-HTTP'
+        properties: {
+          priority: 100
+          direction: 'Inbound'
+          access: 'Allow'
+          protocol: 'Tcp'
+          sourceAddressPrefix: 'Internet'
+          sourcePortRange: '*'
+          destinationAddressPrefix: '*'
+          destinationPortRange: '80'
+        }
       }
-    } ]
+    ]
   }
 }
 
@@ -54,7 +58,7 @@ resource pip 'Microsoft.Network/publicIPAddresses@2024-01-01' = {
   name: 'pip-lb-lab04'
   location: location
   sku: { name: 'Standard' }
-  zones: [ '1', '2', '3' ]
+  zones: ['1', '2', '3']
   properties: { publicIPAllocationMethod: 'Static' }
 }
 
@@ -64,26 +68,36 @@ resource lb 'Microsoft.Network/loadBalancers@2024-01-01' = {
   tags: tags
   sku: { name: 'Standard' }
   properties: {
-    frontendIPConfigurations: [ {
-      name: 'fe-public'
-      properties: { publicIPAddress: { id: pip.id } }
-    } ]
-    backendAddressPools: [ { name: 'be-vmss' } ]
-    probes: [ {
-      name: 'probe-http'
-      properties: { protocol: 'Http', port: 80, requestPath: '/', intervalInSeconds: 5, numberOfProbes: 2 }
-    } ]
-    loadBalancingRules: [ {
-      name: 'rule-http'
-      properties: {
-        frontendIPConfiguration: { id: resourceId('Microsoft.Network/loadBalancers/frontendIPConfigurations', 'lb-lab04', 'fe-public') }
-        backendAddressPool: { id: resourceId('Microsoft.Network/loadBalancers/backendAddressPools', 'lb-lab04', 'be-vmss') }
-        probe: { id: resourceId('Microsoft.Network/loadBalancers/probes', 'lb-lab04', 'probe-http') }
-        protocol: 'Tcp'
-        frontendPort: 80
-        backendPort: 80
+    frontendIPConfigurations: [
+      {
+        name: 'fe-public'
+        properties: { publicIPAddress: { id: pip.id } }
       }
-    } ]
+    ]
+    backendAddressPools: [{ name: 'be-vmss' }]
+    probes: [
+      {
+        name: 'probe-http'
+        properties: { protocol: 'Http', port: 80, requestPath: '/', intervalInSeconds: 5, numberOfProbes: 2 }
+      }
+    ]
+    loadBalancingRules: [
+      {
+        name: 'rule-http'
+        properties: {
+          frontendIPConfiguration: {
+            id: resourceId('Microsoft.Network/loadBalancers/frontendIPConfigurations', 'lb-lab04', 'fe-public')
+          }
+          backendAddressPool: {
+            id: resourceId('Microsoft.Network/loadBalancers/backendAddressPools', 'lb-lab04', 'be-vmss')
+          }
+          probe: { id: resourceId('Microsoft.Network/loadBalancers/probes', 'lb-lab04', 'probe-http') }
+          protocol: 'Tcp'
+          frontendPort: 80
+          backendPort: 80
+        }
+      }
+    ]
   }
 }
 
@@ -92,7 +106,7 @@ resource vmss 'Microsoft.Compute/virtualMachineScaleSets@2024-07-01' = {
   location: location
   tags: tags
   sku: { name: 'Standard_B1s', capacity: 2 }
-  zones: [ '1', '2', '3' ]
+  zones: ['1', '2', '3']
   properties: {
     orchestrationMode: 'Uniform'
     upgradePolicy: { mode: 'Automatic' }
@@ -114,25 +128,31 @@ resource vmss 'Microsoft.Compute/virtualMachineScaleSets@2024-07-01' = {
         osDisk: { createOption: 'FromImage', managedDisk: { storageAccountType: 'Standard_LRS' } }
       }
       networkProfile: {
-        networkInterfaceConfigurations: [ {
-          name: 'nic-vmss'
-          properties: {
-            primary: true
-            ipConfigurations: [ {
-              name: 'ipconfig1'
-              properties: {
-                subnet: { id: vnet.properties.subnets[0].id }
-                loadBalancerBackendAddressPools: [ {
-                  id: resourceId('Microsoft.Network/loadBalancers/backendAddressPools', 'lb-lab04', 'be-vmss')
-                } ]
-              }
-            } ]
+        networkInterfaceConfigurations: [
+          {
+            name: 'nic-vmss'
+            properties: {
+              primary: true
+              ipConfigurations: [
+                {
+                  name: 'ipconfig1'
+                  properties: {
+                    subnet: { id: vnet.properties.subnets[0].id }
+                    loadBalancerBackendAddressPools: [
+                      {
+                        id: resourceId('Microsoft.Network/loadBalancers/backendAddressPools', 'lb-lab04', 'be-vmss')
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
           }
-        } ]
+        ]
       }
     }
   }
-  dependsOn: [ lb ]
+  dependsOn: [lb]
 }
 
 resource autoscale 'Microsoft.Insights/autoscaleSettings@2022-10-01' = {
@@ -142,38 +162,40 @@ resource autoscale 'Microsoft.Insights/autoscaleSettings@2022-10-01' = {
   properties: {
     enabled: true
     targetResourceUri: vmss.id
-    profiles: [ {
-      name: 'cpu-based'
-      capacity: { minimum: '2', maximum: '4', default: '2' }
-      rules: [
-        {
-          metricTrigger: {
-            metricName: 'Percentage CPU'
-            metricResourceUri: vmss.id
-            timeGrain: 'PT1M'
-            statistic: 'Average'
-            timeWindow: 'PT5M'
-            timeAggregation: 'Average'
-            operator: 'GreaterThan'
-            threshold: 70
+    profiles: [
+      {
+        name: 'cpu-based'
+        capacity: { minimum: '2', maximum: '4', default: '2' }
+        rules: [
+          {
+            metricTrigger: {
+              metricName: 'Percentage CPU'
+              metricResourceUri: vmss.id
+              timeGrain: 'PT1M'
+              statistic: 'Average'
+              timeWindow: 'PT5M'
+              timeAggregation: 'Average'
+              operator: 'GreaterThan'
+              threshold: 70
+            }
+            scaleAction: { direction: 'Increase', type: 'ChangeCount', value: '1', cooldown: 'PT5M' }
           }
-          scaleAction: { direction: 'Increase', type: 'ChangeCount', value: '1', cooldown: 'PT5M' }
-        }
-        {
-          metricTrigger: {
-            metricName: 'Percentage CPU'
-            metricResourceUri: vmss.id
-            timeGrain: 'PT1M'
-            statistic: 'Average'
-            timeWindow: 'PT10M'
-            timeAggregation: 'Average'
-            operator: 'LessThan'
-            threshold: 25
+          {
+            metricTrigger: {
+              metricName: 'Percentage CPU'
+              metricResourceUri: vmss.id
+              timeGrain: 'PT1M'
+              statistic: 'Average'
+              timeWindow: 'PT10M'
+              timeAggregation: 'Average'
+              operator: 'LessThan'
+              threshold: 25
+            }
+            scaleAction: { direction: 'Decrease', type: 'ChangeCount', value: '1', cooldown: 'PT10M' }
           }
-          scaleAction: { direction: 'Decrease', type: 'ChangeCount', value: '1', cooldown: 'PT10M' }
-        }
-      ]
-    } ]
+        ]
+      }
+    ]
   }
 }
 
