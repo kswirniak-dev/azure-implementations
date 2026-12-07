@@ -143,6 +143,7 @@ Tested on 2026-12-07:
 - Load balancing across both initial instances: verified.
 - Automatic scale-out from 2 to 4 instances: verified.
 - Maximum configured capacity reached successfully.
+- Automatic scale-in from 4 to 3 instances: verified.
 - Automatic nginx configuration on the new instance: verified.
 - HTTP traffic distribution across all three instances: verified.
 
