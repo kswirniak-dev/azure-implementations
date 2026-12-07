@@ -141,7 +141,8 @@ Tested on 2026-12-07:
 - HTTP connectivity: successful.
 - Initial instances distributed across zones 1 and 2.
 - Load balancing across both initial instances: verified.
-- Automatic scale-out from 2 to 3 instances: verified.
+- Automatic scale-out from 2 to 4 instances: verified.
+- Maximum configured capacity reached successfully.
 - Automatic nginx configuration on the new instance: verified.
 - HTTP traffic distribution across all three instances: verified.
 
