@@ -5,7 +5,7 @@ param adminUsername string = 'azureadmin'
 param adminPassword string
 
 @description('Virtual machine size for the scale set')
-param vmSize string = 'Standard_B2ats_v2'
+param vmSize string = 'Standard_D2als_v6'
 
 var tags = { environment: 'dev', project: 'az104-portfolio' }
 var cloudInit = base64('''
