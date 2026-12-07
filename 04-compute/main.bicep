@@ -4,6 +4,9 @@ param adminUsername string = 'azureadmin'
 @secure()
 param adminPassword string
 
+@description('Virtual machine size for the scale set')
+param vmSize string = 'Standard_D2als_v6'
+
 var tags = { environment: 'dev', project: 'az104-portfolio' }
 var cloudInit = base64('''
 #cloud-config
@@ -95,6 +98,24 @@ resource lb 'Microsoft.Network/loadBalancers@2024-01-01' = {
           protocol: 'Tcp'
           frontendPort: 80
           backendPort: 80
+          disableOutboundSnat: true
+        }
+      }
+    ]
+    outboundRules: [
+      {
+        name: 'rule-outbound'
+        properties: {
+          protocol: 'All'
+          allocatedOutboundPorts: 1024
+          frontendIPConfigurations: [
+            {
+              id: resourceId('Microsoft.Network/loadBalancers/frontendIPConfigurations', 'lb-lab04', 'fe-public')
+            }
+          ]
+          backendAddressPool: {
+            id: resourceId('Microsoft.Network/loadBalancers/backendAddressPools', 'lb-lab04', 'be-vmss')
+          }
         }
       }
     ]
@@ -105,7 +126,7 @@ resource vmss 'Microsoft.Compute/virtualMachineScaleSets@2024-07-01' = {
   name: 'vmss-lab04'
   location: location
   tags: tags
-  sku: { name: 'Standard_B1s', capacity: 2 }
+  sku: { name: vmSize, capacity: 2 }
   zones: ['1', '2', '3']
   properties: {
     orchestrationMode: 'Uniform'
