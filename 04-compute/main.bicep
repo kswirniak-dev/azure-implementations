@@ -95,6 +95,24 @@ resource lb 'Microsoft.Network/loadBalancers@2024-01-01' = {
           protocol: 'Tcp'
           frontendPort: 80
           backendPort: 80
+          disableOutboundSnat: true
+        }
+      }
+    ]
+    outboundRules: [
+      {
+        name: 'rule-outbound'
+        properties: {
+          protocol: 'All'
+          allocatedOutboundPorts: 1024
+          frontendIPConfigurations: [
+            {
+              id: resourceId('Microsoft.Network/loadBalancers/frontendIPConfigurations', 'lb-lab04', 'fe-public')
+            }
+          ]
+          backendAddressPool: {
+            id: resourceId('Microsoft.Network/loadBalancers/backendAddressPools', 'lb-lab04', 'be-vmss')
+          }
         }
       }
     ]
