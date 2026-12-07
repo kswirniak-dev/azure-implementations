@@ -4,6 +4,9 @@ param adminUsername string = 'azureadmin'
 @secure()
 param adminPassword string
 
+@description('Virtual machine size for the scale set')
+param vmSize string = 'Standard_B2ats_v2'
+
 var tags = { environment: 'dev', project: 'az104-portfolio' }
 var cloudInit = base64('''
 #cloud-config
@@ -123,7 +126,7 @@ resource vmss 'Microsoft.Compute/virtualMachineScaleSets@2024-07-01' = {
   name: 'vmss-lab04'
   location: location
   tags: tags
-  sku: { name: 'Standard_B1s', capacity: 2 }
+  sku: { name: vmSize, capacity: 2 }
   zones: ['1', '2', '3']
   properties: {
     orchestrationMode: 'Uniform'
