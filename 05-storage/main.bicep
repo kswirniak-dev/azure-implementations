@@ -1,5 +1,6 @@
 // Lab 05 - Storage: lifecycle, SAS policy, Azure Files, Recovery Services Vault + backup VM
 param location string = resourceGroup().location
+param deployBackup bool = false
 
 var tags = { environment: 'dev', project: 'az104-portfolio' }
 
@@ -30,27 +31,29 @@ resource container 'Microsoft.Storage/storageAccounts/blobServices/containers@20
   name: 'documents'
 }
 
-// Lifecycle: hot -> cool po 30 dniach, -> archive po 90, delete po 365
+// Lifecycle: hot -> cool after 30 days, -> cold after 90, delete after 365
 resource lifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2023-05-01' = {
   parent: storage
   name: 'default'
   properties: {
     policy: {
-      rules: [ {
-        name: 'tier-and-expire'
-        enabled: true
-        type: 'Lifecycle'
-        definition: {
-          filters: { blobTypes: [ 'blockBlob' ], prefixMatch: [ 'documents/' ] }
-          actions: {
-            baseBlob: {
-              tierToCool: { daysAfterModificationGreaterThan: 30 }
-              tierToArchive: { daysAfterModificationGreaterThan: 90 }
-              delete: { daysAfterModificationGreaterThan: 365 }
+      rules: [
+        {
+          name: 'tier-and-expire'
+          enabled: true
+          type: 'Lifecycle'
+          definition: {
+            filters: { blobTypes: ['blockBlob'], prefixMatch: ['documents/'] }
+            actions: {
+              baseBlob: {
+                tierToCool: { daysAfterModificationGreaterThan: 30 }
+                tierToCold: { daysAfterModificationGreaterThan: 90 }
+                delete: { daysAfterModificationGreaterThan: 365 }
+              }
             }
           }
         }
-      } ]
+      ]
     }
   }
 }
@@ -68,7 +71,7 @@ resource fileShare 'Microsoft.Storage/storageAccounts/fileServices/shares@2023-0
 }
 
 // Recovery Services Vault
-resource rsv 'Microsoft.RecoveryServices/vaults@2024-04-01' = {
+resource rsv 'Microsoft.RecoveryServices/vaults@2024-04-01' = if (deployBackup) {
   name: 'rsv-lab05'
   location: location
   tags: tags
@@ -79,7 +82,7 @@ resource rsv 'Microsoft.RecoveryServices/vaults@2024-04-01' = {
 }
 
 // Polityka backupu VM: codziennie 22:00, retencja 14 dni
-resource backupPolicy 'Microsoft.RecoveryServices/vaults/backupPolicies@2024-04-01' = {
+resource backupPolicy 'Microsoft.RecoveryServices/vaults/backupPolicies@2024-04-01' = if (deployBackup) {
   parent: rsv
   name: 'policy-daily-vm'
   properties: {
@@ -88,12 +91,12 @@ resource backupPolicy 'Microsoft.RecoveryServices/vaults/backupPolicies@2024-04-
     schedulePolicy: {
       schedulePolicyType: 'SimpleSchedulePolicyV2'
       scheduleRunFrequency: 'Daily'
-      dailySchedule: { scheduleRunTimes: [ '2026-01-01T22:00:00Z' ] }
+      dailySchedule: { scheduleRunTimes: ['2026-01-01T22:00:00Z'] }
     }
     retentionPolicy: {
       retentionPolicyType: 'LongTermRetentionPolicy'
       dailySchedule: {
-        retentionTimes: [ '2026-01-01T22:00:00Z' ]
+        retentionTimes: ['2026-01-01T22:00:00Z']
         retentionDuration: { count: 14, durationType: 'Days' }
       }
     }
@@ -102,4 +105,4 @@ resource backupPolicy 'Microsoft.RecoveryServices/vaults/backupPolicies@2024-04-
 }
 
 output storageAccountName string = storage.name
-output vaultName string = rsv.name
+output vaultName string = deployBackup ? rsv!.name : ''
