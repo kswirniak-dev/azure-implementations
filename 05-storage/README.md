@@ -191,4 +191,4 @@ az group delete -n rg-lab05-storage --yes
 az group exists -n rg-lab05-storage
 ```
 
-Expected result: false.
+For detailed test procedures and results, see [TESTING.md](TESTING.md).
