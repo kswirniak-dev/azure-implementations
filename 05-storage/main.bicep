@@ -78,16 +78,21 @@ resource rsv 'Microsoft.RecoveryServices/vaults@2024-04-01' = if (deployBackup) 
   sku: { name: 'RS0', tier: 'Standard' }
   properties: {
     publicNetworkAccess: 'Enabled'
+    redundancySettings: {
+      standardTierStorageRedundancy: 'LocallyRedundant'
+      crossRegionRestore: 'Disabled'
+    }
   }
 }
 
-// Polityka backupu VM: codziennie 22:00, retencja 14 dni
+// Polityka backupu VM: codziennie 22:00 UTC, retencja 14 dni
 resource backupPolicy 'Microsoft.RecoveryServices/vaults/backupPolicies@2024-04-01' = if (deployBackup) {
   parent: rsv
   name: 'policy-daily-vm'
   properties: {
     backupManagementType: 'AzureIaasVM'
     policyType: 'V2'
+    instantRpRetentionRangeInDays: 1
     schedulePolicy: {
       schedulePolicyType: 'SimpleSchedulePolicyV2'
       scheduleRunFrequency: 'Daily'
